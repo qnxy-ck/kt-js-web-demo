@@ -47,8 +47,8 @@ fun Route.userRoutes(userService: UserService) {
         put("/me") {
             val userId = call.authenticatedUserId()
                 ?: return@put call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "未登录或登录已过期"))
-            val request = call.receive<UpdateProfileRequest>()
-            val result = userService.updateProfile(userId, request.displayName, request.avatar)
+            val (displayName, avatar) = call.receive<UpdateProfileRequest>()
+            val result = userService.updateProfile(userId, displayName, avatar)
             if (result.isSuccess) {
                 call.respond(HttpStatusCode.OK, result.getOrThrow())
             } else {

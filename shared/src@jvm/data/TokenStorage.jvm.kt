@@ -35,7 +35,7 @@ actual fun loadSavedToken(): String? {
  * @param token 新的 token；传入 null 或空白字符串表示清除已保存的令牌
  */
 actual fun saveToken(token: String?) {
-    runCatching {
+    try {
         if (token.isNullOrBlank()) {
             // 退出登录 / 会话失效时删除持久化 token
             prefs.remove(TOKEN_KEY)
@@ -43,5 +43,7 @@ actual fun saveToken(token: String?) {
             // 登录或注册成功后持久化 token，供下次启动恢复会话
             prefs.put(TOKEN_KEY, token)
         }
+    } catch (_: Exception) {
+        // 本地偏好存储不可用或写入失败时忽略，避免影响登录/退出流程
     }
 }

@@ -2,7 +2,6 @@ package org.example.demo.backend.auth
 
 import io.ktor.http.HttpHeaders
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.request.*
 
 /**
  * 从请求头 `Authorization: Bearer <token>` 中解析并校验当前用户 ID

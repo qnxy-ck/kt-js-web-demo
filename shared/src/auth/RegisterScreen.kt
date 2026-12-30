@@ -21,7 +21,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -42,8 +41,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -51,14 +50,17 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -74,7 +76,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -113,10 +115,16 @@ fun RegisterScreen(
     // username 保存原始账号输入，password / confirmPassword 分别保存两次密码输入；均由 remember 保存在当前组合生命周期内，
     // 重组不会丢失，离开注册页后销毁且不做持久化
     var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
+    // 两次密码输入均使用跨平台安全输入框的 TextFieldState（替代已废弃的 PasswordVisualTransformation）
+    val passwordState = rememberTextFieldState()
+    val confirmPasswordState = rememberTextFieldState()
     // 本地校验错误：validate() 失败时写入；任一输入框的 onValueChange 都会清空它，使用户修正输入时错误立即消失
     var localError by remember { mutableStateOf<String?>(null) }
+
+    // 任一密码框内容变化时清除本地校验错误，与原受控输入框的 onValueChange 行为一致
+    LaunchedEffect(passwordState, confirmPasswordState) {
+        snapshotFlow { passwordState.text to confirmPasswordState.text }.collect { localError = null }
+    }
 
     // 错误展示优先级：本地校验错误优先于父级传入的服务端/网络错误，本地错误清空后才回退显示 serverError
     // 注意 onValueChange 只清空 localError，不会直接清除父级的 serverError；父级会在重新请求或切换页面时将其置空
@@ -152,12 +160,14 @@ fun RegisterScreen(
      * 该函数只更新 localError，不发起请求，也不负责清除已有的 localError（通过后由 submitRegister 清除）。
      */
     fun validate(): Boolean {
+        val password = passwordState.text.toString()
+        val confirmPassword = confirmPasswordState.text.toString()
         return when {
             username.isBlank() -> {
                 localError = "请输入账号"
                 false
             }
-            username.trim().length < 3 || username.trim().length > 20 -> {
+            username.trim().length !in 3..20 -> {
                 localError = "账号长度需为 3~20 个字符"
                 false
             }
@@ -194,7 +204,7 @@ fun RegisterScreen(
         if (loading) return
         if (validate()) {
             localError = null
-            onRegister(username.trim(), password)
+            onRegister(username.trim(), passwordState.text.toString())
         }
     }
 
@@ -338,49 +348,45 @@ fun RegisterScreen(
 }
                     Spacer(Modifier.height(12.dp))
 
-                    // 密码输入框
-                    // index = 1：密码框晚于账号框入场；PasswordVisualTransformation 只把显示内容替换为掩码，password 状态仍保存原始输入
-                    // 输入变化时清空 localError；ImeAction.Next 让输入法下一项指向确认密码框
+                    // 密码输入框（安全输入框）
+                    // index = 1：密码框晚于账号框入场；OutlinedSecureTextField 只把显示内容混淆为掩码，TextFieldState 仍保存原始输入
+                    // 输入变化时由 LaunchedEffect 清空 localError；ImeAction.Next 让输入法下一项指向确认密码框
                     // 请求期间通过 enabled = !loading 禁止编辑
                     StaggeredAppear(index = 1, modifier = Modifier.fillMaxWidth()) {
-    OutlinedTextField(
-                            value = password,
-                            onValueChange = {
-                                password = it
-                                localError = null
-                            },
+                        OutlinedSecureTextField(
+                            state = passwordState,
                             label = { Text("密码（至少 3 位）") },
-                            singleLine = true,
                             enabled = !loading,
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Next),
+                            keyboardOptions = KeyboardOptions(
+                                autoCorrectEnabled = false,
+                                keyboardType = KeyboardType.Password,
+                                imeAction = ImeAction.Next
+                            ),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
-}
+                    }
                     Spacer(Modifier.height(12.dp))
 
-                    // 确认密码输入框
-                    // index = 2：最后一个输入框入场；同样以掩码显示并清空本地错误
-                    // ImeAction.Done 让输入法右下角显示「完成」，KeyboardActions(onDone = ...) 与全局 Enter 监听都调用 submitRegister()
+                    // 确认密码输入框（安全输入框）
+                    // index = 2：最后一个输入框入场；同样以掩码显示，内容变化时由 LaunchedEffect 清空本地错误
+                    // ImeAction.Done 让输入法右下角显示「完成」，onKeyboardAction 与全局 Enter 监听都调用 submitRegister()
                     // 两条提交路径共用 loading 防重入与 validate() 的两次密码一致性校验
                     StaggeredAppear(index = 2, modifier = Modifier.fillMaxWidth()) {
-    OutlinedTextField(
-                            value = confirmPassword,
-                            onValueChange = {
-                                confirmPassword = it
-                                localError = null
-                            },
+                        OutlinedSecureTextField(
+                            state = confirmPasswordState,
                             label = { Text("确认密码") },
-                            singleLine = true,
                             enabled = !loading,
-                            visualTransformation = PasswordVisualTransformation(),
-                            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = { submitRegister() }),
+                            keyboardOptions = KeyboardOptions(
+                                autoCorrectEnabled = false,
+                                keyboardType = KeyboardType.Password,
+                                imeAction = ImeAction.Done
+                            ),
+                            onKeyboardAction = { submitRegister() },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth(),
                         )
-}
+                    }
 
                     // 错误提示（展开/收起动画）
                     // visible 由 displayError != null 驱动，本地校验错误与服务端/网络错误共用同一展示区域

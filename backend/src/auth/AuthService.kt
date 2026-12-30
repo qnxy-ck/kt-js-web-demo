@@ -1,7 +1,6 @@
 package org.example.demo.backend.auth
 
 import org.example.demo.api.auth.*
-import org.example.demo.api.user.*
 import org.example.demo.api.websocket.*
 import org.example.demo.backend.user.UserRepository
 import org.example.demo.backend.user.toDto
@@ -68,7 +67,7 @@ class AuthService {
             if (username.isBlank() || password.isBlank()) {
                 return Result.failure(Exception("用户名或密码不能为空"))
             }
-            if (username.length < 3 || username.length > 20) {
+            if (username.length !in 3..20) {
                 return Result.failure(Exception("用户名长度需为 3~20 个字符"))
             }
             if (password.length < 3) {

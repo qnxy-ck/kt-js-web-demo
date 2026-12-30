@@ -1,8 +1,8 @@
+@file:Suppress("DestructuringDeclaration")
 package org.example.demo.backend.chat
 
 import org.example.demo.api.chat.*
 import org.example.demo.api.message.*
-import org.example.demo.api.user.*
 import org.example.demo.api.websocket.*
 import org.example.demo.backend.database.ChatType
 import org.example.demo.backend.message.MessageRepository
@@ -153,11 +153,10 @@ class ChatService {
     /**
      * 获取聊天消息列表
      * @param chatId 聊天ID
-     * @param currentUserId 当前用户ID（用于验证权限）
      * @param limit 返回条数限制
      * @return 消息列表
      */
-    suspend fun getChatMessages(chatId: String, currentUserId: String, limit: Int): List<MessageDto> {
+    suspend fun getChatMessages(chatId: String, limit: Int): List<MessageDto> {
         // 查询消息列表及全部成员，按发送者 ID 映射最新昵称
         val messages = messageRepository.findByChatId(chatId, limit)
         val chatMembers = chatRepository.findChatMembers(chatId)

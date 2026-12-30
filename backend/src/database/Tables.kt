@@ -2,6 +2,8 @@
  * 数据库表定义
  * 使用 Exposed DSL 定义数据库表结构
  */
+// 数据表在应用启动时由 SchemaUtils.create 动态创建，IDE 的 Exposed 插件没有实际数据库可校验表/列，关闭该误报
+@file:Suppress("ExposedReference")
 package org.example.demo.backend.database
 
 import org.jetbrains.exposed.v1.core.*

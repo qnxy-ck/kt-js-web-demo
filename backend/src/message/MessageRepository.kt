@@ -13,9 +13,7 @@ import org.jetbrains.exposed.v1.core.SortOrder
 import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
-import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
-import org.jetbrains.exposed.v1.r2dbc.update
 
 /**
  * 消息数据仓库
@@ -81,28 +79,6 @@ class MessageRepository {
         }
 
         Message(id, chatId, senderId, content, timestamp)
-    }
-
-    /**
-     * 删除消息
-     * @param messageId 消息ID
-     * @return 是否删除成功
-     */
-    suspend fun delete(messageId: String): Boolean = suspendTransaction {
-        Messages.deleteWhere { Messages.id eq messageId } > 0
-    }
-
-    /**
-     * 更新消息内容
-     * @param messageId 消息ID
-     * @param newContent 新内容
-     * @return 是否更新成功
-     */
-    suspend fun update(messageId: String, newContent: String): Boolean = suspendTransaction {
-        Messages.update({ Messages.id eq messageId }) {
-            it[content] = newContent
-            it[timestamp] = System.currentTimeMillis()
-        } > 0
     }
 
     /**

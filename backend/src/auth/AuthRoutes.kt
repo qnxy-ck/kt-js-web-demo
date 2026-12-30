@@ -20,8 +20,8 @@ fun Route.authRoutes(authService: AuthService) {
          */
         post("/login") {
             // 登录：去除用户名首尾空白，密码原样传给业务层校验
-            val request = call.receive<LoginRequest>()
-            val result = authService.login(request.username.trim(), request.password)
+            val (username, password) = call.receive<LoginRequest>()
+            val result = authService.login(username.trim(), password)
 
             if (result.isSuccess) {
                 call.respond(HttpStatusCode.OK, result.getOrThrow())
@@ -39,12 +39,12 @@ fun Route.authRoutes(authService: AuthService) {
          */
         post("/register") {
             // 注册：先做基本非空校验，再交由 AuthService 做长度与唯一性校验
-            val request = call.receive<LoginRequest>()
-            if (request.username.isBlank() || request.password.isBlank()) {
+            val (username, password) = call.receive<LoginRequest>()
+            if (username.isBlank() || password.isBlank()) {
                 call.respond(HttpStatusCode.BadRequest, mapOf("error" to "用户名或密码不能为空"))
                 return@post
             }
-            val result = authService.register(request.username.trim(), request.password)
+            val result = authService.register(username.trim(), password)
 
             if (result.isSuccess) {
                 call.respond(HttpStatusCode.Created, result.getOrThrow())

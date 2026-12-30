@@ -4,8 +4,7 @@ import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.WebSocketSession
 import io.ktor.websocket.close
-import io.ktor.websocket.send
-import kotlinx.serialization.encodeToString
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import org.example.demo.api.websocket.SessionInvalidatedEvent
 import org.example.demo.api.websocket.WsEvent
@@ -58,7 +57,9 @@ object WebSocketHub {
         targets.forEach { session ->
             try {
                 session.send(Frame.Text(text))
-            } catch (_: Throwable) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 // 忽略已断开连接的发送失败，避免影响其他用户推送
             }
         }
@@ -77,12 +78,16 @@ object WebSocketHub {
         targets.forEach { session ->
             try {
                 session.send(Frame.Text(text))
-            } catch (_: Throwable) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 // 连接已断开时忽略
             }
             try {
                 session.close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Logged in on another device"))
-            } catch (_: Throwable) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 // 关闭失败时忽略
             }
         }
@@ -97,7 +102,9 @@ object WebSocketHub {
         targets.forEach { session ->
             try {
                 session.send(Frame.Text(text))
-            } catch (_: Throwable) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 // 忽略已断开连接
             }
         }

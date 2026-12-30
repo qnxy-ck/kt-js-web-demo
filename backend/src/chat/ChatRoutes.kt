@@ -38,20 +38,20 @@ fun Route.chatRoutes(chatService: ChatService) {
             val userId = call.authenticatedUserId()
                 ?: return@post call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "未登录或登录已过期"))
             // 根据类型分发：group 创建群聊，private 创建/复用私聊
-            val request = call.receive<CreateChatRequest>()
+            val (type, name, participantIds) = call.receive<CreateChatRequest>()
 
-            when (request.type.lowercase()) {
+            when (type.lowercase()) {
                 "group" -> {
-                    if (request.participantIds.isEmpty()) {
+                    if (participantIds.isEmpty()) {
                         call.respond(HttpStatusCode.BadRequest, mapOf("error" to "群聊至少需要一个成员"))
                         return@post
                     }
-                    val name = request.name?.trim().takeUnless { it.isNullOrBlank() } ?: "新群聊"
-                    val chat = chatService.createGroup(name, userId, request.participantIds)
+                    val groupName = name?.trim().takeUnless { it.isNullOrBlank() } ?: "新群聊"
+                    val chat = chatService.createGroup(groupName, userId, participantIds)
                     call.respond(HttpStatusCode.Created, chat)
                 }
                 "private" -> {
-                    val otherId = request.participantIds.firstOrNull { it != userId }
+                    val otherId = participantIds.firstOrNull { it != userId }
                         ?: return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "缺少私聊对象"))
                     val chat = chatService.createPrivateChat(userId, otherId)
                     call.respond(HttpStatusCode.Created, chat)
@@ -67,10 +67,10 @@ fun Route.chatRoutes(chatService: ChatService) {
         get("/{chatId}/messages") {
             val chatId = call.parameters["chatId"]
                 ?: return@get call.respond(HttpStatusCode.BadRequest, mapOf("error" to "缺少聊天ID"))
-            val userId = call.authenticatedUserId()
+            call.authenticatedUserId()
                 ?: return@get call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "未登录或登录已过期"))
             val limit = call.request.queryParameters["limit"]?.toIntOrNull() ?: 50
-            call.respond(chatService.getChatMessages(chatId, userId, limit))
+            call.respond(chatService.getChatMessages(chatId, limit))
         }
 
         /**
@@ -99,8 +99,8 @@ fun Route.chatRoutes(chatService: ChatService) {
                 ?: return@put call.respond(HttpStatusCode.BadRequest, mapOf("error" to "缺少聊天ID"))
             val userId = call.authenticatedUserId()
                 ?: return@put call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "未登录或登录已过期"))
-            val request = call.receive<UpdateGroupRequest>()
-            val result = chatService.updateGroupInfo(chatId, userId, request.name, request.avatar)
+            val (name, avatar) = call.receive<UpdateGroupRequest>()
+            val result = chatService.updateGroupInfo(chatId, userId, name, avatar)
             if (result.isSuccess) {
                 call.respond(HttpStatusCode.OK, result.getOrThrow())
             } else {

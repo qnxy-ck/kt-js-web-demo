@@ -21,7 +21,6 @@ import org.example.demo.backend.user.User
 import org.jetbrains.exposed.v1.core.ResultRow
 import org.jetbrains.exposed.v1.core.and
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.core.innerJoin
 import org.jetbrains.exposed.v1.r2dbc.deleteWhere
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
@@ -36,7 +35,7 @@ class ChatRepository {
 
     /**
      * 查找聊天
-     * @param chatId 聊天ID
+     * @param id 聊天ID
      * @return 聊天实体，未找到返回 null
      */
     suspend fun findById(id: String): Chat? = suspendTransaction {

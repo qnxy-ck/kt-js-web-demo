@@ -1,3 +1,4 @@
+@file:Suppress("DestructuringDeclaration")
 package org.example.demo.chat
 
 import androidx.compose.runtime.getValue
@@ -10,6 +11,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 import org.example.demo.api.chat.ChatDto
 import org.example.demo.api.chat.GroupPreviewDto
 import org.example.demo.api.message.MessageDto
@@ -241,15 +243,14 @@ class ChatState(
                 // - 仍是网络不可用时校验失败（非 401），保持登录态并继续重连
                 try {
                     api.getProfile()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
                     if (e is ApiException && e.statusCode == 401) {
                         invalidateSession()
                         break
                     }
                 }
-                if (isActive && !sessionEnded) delay(2_000)
+                if (isActive && !sessionEnded) delay(2_000.milliseconds)
             }
         }
     }
@@ -262,9 +263,8 @@ class ChatState(
         scope.launch {
             try {
                 api.markChatRead(chatId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Throwable) {
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
                 if (e is ApiException && e.statusCode == 401) {
                     invalidateSession()
                 }
@@ -304,7 +304,7 @@ class ChatState(
      * - [UsersChangedEvent]：更新好友列表；若是自己的资料则通知上层刷新界面，否则同步私聊显示名称
      * - [SessionInvalidatedEvent]：标记会话失效并通知上层退出登录（清除本地 token）
      */
-    private suspend fun handleEvent(event: WsEvent) {
+    private fun handleEvent(event: WsEvent) {
         when (event) {
             is MessageCreatedEvent -> applyIncomingMessage(event.message)
             is ChatsChangedEvent -> applyChatEvent(event.chat)
@@ -323,7 +323,7 @@ class ChatState(
         val selected = selectedChat
         val isSelected = selected != null && selected.id == messageDto.chatId
         val mergedMessages = if (isSelected) {
-            val current = selected!!.messages
+            val current = selected.messages
             val pendingIndex = current.indexOfFirst {
                 it.isPending && it.senderId == message.senderId && it.content == message.content
             }
@@ -677,20 +677,6 @@ class ChatState(
      */
     fun toggleChat(chat: Chat) {
         if (selectedChat?.id == chat.id) closeChat() else selectChat(chat)
-    }
-
-    /**
-     * 点击联系人：如果已打开与该联系人的私聊，再次点击则关闭；
-     * 否则打开已有私聊，若不存在则创建私聊
-     */
-    fun togglePrivateChat(friend: User) {
-        val existing = chats.find { it.type == ChatType.PRIVATE && it.participants.contains(friend.username) }
-        val current = selectedChat
-        when {
-            existing != null && current?.id == existing.id -> closeChat()
-            existing != null -> selectChat(existing)
-            else -> startPrivateChat(friend)
-        }
     }
 
     /**

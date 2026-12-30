@@ -10,6 +10,7 @@ import kotlinx.browser.window
  * - 本地开发（页面通过 8080 等非默认端口访问）：使用当前页面主机名 + 8081 端口，
  *   这样通过内网 IP/域名访问页面时，浏览器会自动请求同一主机上的后端服务。
  */
+@Suppress("HttpUrlsUsage")
 actual fun defaultApiBaseUrl(): String {
     // 取当前页面主机名（例如局域网 IP 192.168.x.x），为空时回退 localhost
     val host = window.location.hostname.takeIf { it.isNotBlank() } ?: "localhost"

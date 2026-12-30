@@ -1,6 +1,5 @@
 package org.example.demo.backend.websocket
 
-import io.ktor.server.request.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
 import io.ktor.websocket.CloseReason

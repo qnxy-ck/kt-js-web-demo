@@ -8,7 +8,6 @@
 package org.example.demo.backend
 
 import io.ktor.server.application.*
-import io.ktor.server.engine.*
 import io.ktor.server.netty.*
 import io.ktor.server.plugins.contentnegotiation.*
 import io.ktor.server.plugins.cors.routing.*
@@ -17,6 +16,7 @@ import io.ktor.server.websocket.*
 import io.ktor.serialization.kotlinx.json.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.random.Random
 import org.example.demo.backend.database.DatabaseFactory
 import org.example.demo.backend.routes.*
@@ -65,7 +65,7 @@ fun Application.module() {
                 val minDelay = System.getenv("API_DELAY_MIN_MS")?.toLongOrNull() ?: 200L
                 val maxDelay = System.getenv("API_DELAY_MAX_MS")?.toLongOrNull() ?: 800L
                 if (maxDelay >= minDelay) {
-                    delay(Random.nextLong(minDelay, maxDelay + 1))
+                    delay(Random.nextLong(minDelay, maxDelay + 1).milliseconds)
                 }
             }
         }

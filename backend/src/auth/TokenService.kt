@@ -49,7 +49,8 @@ object TokenService {
         // 必须由 payload 与 signature 两段组成
         val parts = token.split(".")
         if (parts.size != 2) return null
-        val (payload, signature) = parts
+        val payload = parts[0]
+        val signature = parts[1]
         val expected = sign(payload)
         // 常量时间比较签名，避免时序攻击
         if (!MessageDigest.isEqual(signature.toByteArray(), expected.toByteArray())) return null

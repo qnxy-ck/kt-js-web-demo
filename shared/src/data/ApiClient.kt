@@ -297,6 +297,7 @@ class ApiClient(private val baseUrl: String = defaultApiBaseUrl()) {
      *
      * @param onEvent 收到解析后的 [WsEvent] 回调
      */
+    @Suppress("HttpUrlsUsage")
     suspend fun connectEvents(onEvent: suspend (WsEvent) -> Unit) {
         val token = authToken ?: throw ApiException("未登录")
         val wsBase = baseUrl

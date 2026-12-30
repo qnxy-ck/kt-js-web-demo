@@ -39,6 +39,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
 import org.example.demo.api.auth.LoginResponse
 import org.example.demo.auth.AUTH_CONVERGE_MS
@@ -229,7 +230,7 @@ fun App() {
             // 仅在会话检查完成、处于登录区、未在播放过渡且尚无缓存时预生成
             if (sessionChecked && targetStage is AppStage.Auth && !chatRevealing && preparedChatBurst == null) {
                 // 延迟 1400ms，等待登录页开场粒子汇聚与表单入场动画结束，避免争抢主线程
-                delay(1400)
+                delay(1400.milliseconds)
                 // 延迟期间状态可能已变化，再次确认缓存仍为空才生成
                 if (preparedChatBurst == null) {
                     // 聊天页为全屏卡片：使用 72×54 网格且不做圆角裁剪（rounded=false），兼顾密度与性能
@@ -278,7 +279,7 @@ fun App() {
                     }
 
                     // 会话检查完成后按阶段渲染：未登录显示登录/注册切换容器，已登录显示聊天主页
-                    when (val stage = targetStage) {
+                    when (targetStage) {
                         AppStage.Auth -> AuthScreenSwitcher(
                             showRegister = showRegister,
                             loading = loading,
@@ -317,7 +318,7 @@ fun App() {
                                     }
                             ) {
                                 ChatScreen(
-                                    user = stage.user,
+                                    user = targetStage.user,
                                     api = api,
                                     // 被其他设备顶下线（会话失效）：清 token、退回登录页并弹出明确提示
                                     onSessionInvalidated = {
@@ -340,7 +341,7 @@ fun App() {
                                         showRegister = false
                                         kickedMessage = null
                                     },
-                                    // 用户在聊天页修改资料后同步更新当前用户，保持 stage.user 为最新值
+                                    // 用户在聊天页修改资料后同步更新当前用户，保持 targetStage.user 为最新值
                                     onProfileUpdated = { currentUser = it }
                                 )
                             }

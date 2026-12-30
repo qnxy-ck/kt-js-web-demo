@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap
  * 记录每个用户当前有效的令牌，实现同一账号只能在一台设备登录：
  * - 新登录调用 [activate] 覆盖旧令牌并返回旧令牌，便于踢掉旧设备
  * - 旧设备的后续 REST 请求经 [TokenService.verify] 校验时因会话不匹配返回 401
- * - 旧设备的 WebSocket 连接由 [WebSocketHub.kickUser] 通知并关闭
+ * - 旧设备的 WebSocket 连接由 [org.example.demo.backend.websocket.WebSocketHub.kickUser] 通知并关闭
  *
  * 注意：当前实现保存在内存中，后端进程重启后所有会话会失效，需要重新登录。
  */
@@ -32,13 +32,5 @@ object SessionManager {
      */
     fun isValid(userId: String, token: String): Boolean {
         return activeTokens[userId] == token
-    }
-
-    /**
-     * 清除指定用户的会话（如需要强制下线）
-     * @param userId 用户 ID
-     */
-    fun clear(userId: String) {
-        activeTokens.remove(userId)
     }
 }

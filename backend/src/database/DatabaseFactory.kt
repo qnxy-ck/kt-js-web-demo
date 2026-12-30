@@ -43,11 +43,4 @@ object DatabaseFactory {
             SchemaUtils.create(Users, UserProfiles, Chats, ChatMembers, ChatOwners, ChatGroupAvatars, ChatReadStates, Messages)
         }
     }
-
-    /**
-     * 挂起事务块
-     * 在协程中执行数据库操作
-     */
-    suspend fun <T> dbQuery(block: suspend () -> T): T =
-        suspendTransaction { block() }
 }
