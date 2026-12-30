@@ -1,0 +1,10 @@
+# Web 端应用模块（WasmJS）
+product: wasm-js/app
+
+dependencies:
+  # 依赖共享 UI/网络模块
+  - //shared
+  - $compose.ui
+
+settings:
+  compose: enabled

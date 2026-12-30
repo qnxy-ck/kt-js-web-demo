@@ -1,0 +1,38 @@
+# 构建产物与本地缓存
+build/
+.kotlin/
+.backups/
+*.class
+node_modules/
+
+# IDE 与编辑器
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+local.properties
+
+# 系统与临时文件
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# 日志与崩溃文件
+*.log
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# Docker 运行时数据与本地覆盖配置
+deploy/mysql/
+docker-compose.override.yml
+
+# 本地 Agent 指南
+AGENTS.md
+
+# 本地环境变量（保留示例文件）
+.env
+.env.*
+!.env.example

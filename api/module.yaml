@@ -1,0 +1,14 @@
+# 纯数据 API 模块：被 backend 和 shared 共同依赖，避免 DTO 重复定义
+product:
+  type: kmp/lib
+  platforms:
+    - jvm
+    - wasmJs
+
+dependencies:
+  - $kotlin.serialization.json
+
+settings:
+  kotlin:
+    serialization:
+      enabled: true

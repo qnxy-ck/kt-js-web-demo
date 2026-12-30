@@ -1,0 +1,7 @@
+# 项目模块列表（由 Kotlin Toolchain 构建）
+modules:
+  - api
+  - backend
+  - desktopApp
+  - shared
+  - webApp

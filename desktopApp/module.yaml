@@ -1,0 +1,15 @@
+# 桌面端应用模块（JVM）
+product: jvm/app
+
+dependencies:
+  # 依赖共享 UI/网络模块
+  - //shared
+  - $compose.desktop.currentOs
+  - $compose.preview
+  - $libs.kotlinx.coroutines
+  - $libs.logback.classic
+
+settings:
+  compose: enabled
+  jvm:
+    mainClass: org.example.demo.MainKt

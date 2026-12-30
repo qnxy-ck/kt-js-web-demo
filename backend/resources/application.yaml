@@ -1,0 +1,9 @@
+# Ktor 服务端配置
+ktor:
+  application:
+    # 启动时加载的 Application.module 函数
+    modules:
+      - org.example.demo.backend.ApplicationKt.module
+  deployment:
+    # 后端监听端口（注意 webApp 开发服务器默认占用 8080）
+    port: 8081

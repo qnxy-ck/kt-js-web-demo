@@ -1,0 +1,30 @@
+# 后端服务模块（JVM + Ktor + Exposed R2DBC + MySQL）
+product: jvm/app
+
+settings:
+  # 启用 kotlinx.serialization 序列化编译插件
+  kotlin:
+    serialization:
+      enabled: true
+  # 启用 Kotlin Toolchain 内置 Ktor 支持（提供 $ktor.* 依赖目录）
+  ktor: enabled
+  jvm:
+    mainClass: org.example.demo.backend.ApplicationKt
+
+dependencies:
+  # 共享 DTO 模块（不依赖 shared，避免引入 UI）
+  - //api
+  - $ktor.server.core
+  - $ktor.server.netty
+  - $ktor.server.config.yaml
+  - $ktor.server.contentNegotiation
+  - $ktor.serialization.kotlinx.json
+  - $ktor.server.cors
+  - $ktor.server.websockets
+  # Exposed R2DBC 数据库相关
+  - $libs.exposed.core
+  - $libs.exposed.r2dbc
+  - $libs.mariadb.r2dbc
+  # 日志
+  - $libs.logback.classic
+  - $libs.slf4j.api

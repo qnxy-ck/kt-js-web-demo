@@ -1,0 +1,48 @@
+# 客户端共享模块（Compose Multiplatform UI + Ktor Client）
+product:
+  type: kmp/lib
+  platforms:
+    - jvm
+    - wasmJs
+
+
+dependencies:
+  # 共享 DTO 模块
+  - //api
+  # Compose Multiplatform 相关依赖
+  - $compose.runtime
+  - $compose.foundation
+  - $compose.animation
+  - $compose.material3
+  - $compose.ui
+  - $compose.components.resources
+  - $compose.preview
+  - $compose.hotReload.runtimeApi
+  # Ktor 客户端公共依赖
+  - $ktor.client.core
+  - $ktor.client.contentNegotiation
+  - $ktor.serialization.kotlinx.json
+  - $ktor.client.websockets
+
+# JVM 平台使用 OkHttp 引擎
+dependencies@jvm:
+  - $ktor.client.okhttp
+
+# WasmJS 平台使用 JS 引擎及浏览器 API 依赖
+dependencies@wasmJs:
+  - $libs.ktor.client.js
+  - $libs.kotlinx.browser
+
+settings:
+  # 启用 kotlinx.serialization 编译插件
+  kotlin:
+    serialization:
+      enabled: true
+  # 启用 Ktor 依赖目录
+  ktor: enabled
+  compose:
+    enabled: true
+    resources:
+      packageName: org.example.demo.resources
+      # 生成公共访问器以便其他模块和预览使用 Res.*
+      exposedAccessors: true
