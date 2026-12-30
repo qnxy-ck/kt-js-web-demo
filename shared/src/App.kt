@@ -149,11 +149,11 @@ fun App() {
          * @param user 已通过登录/注册或本地 token 恢复得到的用户
          */
         suspend fun revealChat(user: User) {
-            // 优先复用空闲时预生成的全屏粒子场；缺失时现场生成（cols=72、rows=54、rounded=false 表示全屏无圆角）
+            // 优先复用空闲时预生成的全屏粒子场；缺失时现场生成（cols=161、rows=121、rounded=false 表示全屏无圆角）
             val burst = preparedChatBurst ?: prepareBurst(
                 seed = nextChatSeed(),
-                cols = 72,
-                rows = 54,
+                cols = 161,
+                rows = 121,
                 rounded = false
             )
             // 用掉缓存后清空，后续空闲 effect 会重新预生成
@@ -233,11 +233,11 @@ fun App() {
                 delay(1400.milliseconds)
                 // 延迟期间状态可能已变化，再次确认缓存仍为空才生成
                 if (preparedChatBurst == null) {
-                    // 聊天页为全屏卡片：使用 72×54 网格且不做圆角裁剪（rounded=false），兼顾密度与性能
+                    // 聊天页为全屏卡片：使用 161×121 网格（粒子数为原 72×54 的 5 倍）且不做圆角裁剪（rounded=false）
                     preparedChatBurst = prepareBurst(
                         seed = nextChatSeed(),
-                        cols = 72,
-                        rows = 54,
+                        cols = 161,
+                        rows = 121,
                         rounded = false
                     )
                 }

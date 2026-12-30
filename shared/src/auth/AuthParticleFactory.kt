@@ -134,22 +134,22 @@ private fun buildDust(
 
 /**
  * 生成一整场粒子数据：
- * - 约 3900 个微小尘埃粒子，按圆角卡片网格随机抖动采样
- * - 26~49 个较大柔光尘埃
+ * - 约 1.99 万个微小尘埃粒子（原 3900 个的 5 倍），按圆角卡片网格随机抖动采样
+ * - 130~249 个较大柔光尘埃（原 26~49 个的 5 倍）
  *
  * 该函数是纯计算、无副作用：相同 [seed] 与参数必然得到完全相同的 [BurstData]。
  * 调用方通常在页面空闲阶段提前调用一次（耗时约数毫秒），动画期间只读取结果。
  *
  * @param seed 随机种子；调用方通过「随机数 xor 递增计数器」混合生成
- * @param cols 微观粒子采样网格列数（默认 62）
- * @param rows 微观粒子采样网格行数（默认 64，与 62 列相乘约 3968 个采样点）
+ * @param cols 微观粒子采样网格列数（默认 139）
+ * @param rows 微观粒子采样网格行数（默认 143，与 139 列相乘约 19877 个采样点，为原 62×64 的 5 倍）
  * @param rounded 是否按圆角卡片裁剪采样点；登录/注册卡片为 true，聊天页全屏卡片为 false
  * @return 预计算好的整场粒子数据（宏观风格、分组批次、大颗粒列表）
  */
 internal fun prepareBurst(
     seed: Int,
-    cols: Int = 62,
-    rows: Int = 64,
+    cols: Int = 139,
+    rows: Int = 143,
     rounded: Boolean = true
 ): BurstData {
     // 使用固定种子创建独立随机流，保证整场生成可复现且不污染全局随机源
@@ -196,8 +196,8 @@ internal fun prepareBurst(
         }
     }
 
-    // 大颗粒柔光尘埃：数量 26~49，在卡片归一化范围内拒绝采样（圆角模式同样需落在圆角矩形内）
-    val largeCount = 26 + random.nextInt(24)
+    // 大颗粒柔光尘埃：数量 130~249（原 26~49 的 5 倍），在卡片归一化范围内拒绝采样（圆角模式同样需落在圆角矩形内）
+    val largeCount = 130 + random.nextInt(120)
     val large = ArrayList<DustSpec>(largeCount)
     // guard 限制最大尝试次数（上限 8 倍目标数量），避免极端情况下死循环
     var guard = 0

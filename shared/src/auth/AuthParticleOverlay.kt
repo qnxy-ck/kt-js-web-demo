@@ -27,7 +27,7 @@ import kotlin.math.sqrt
  *
  * 绘制策略与性能要点：
  * - 微观粒子按颜色×尺寸预先分批，每批每帧只 clear 并重填复用的 positions 列表，再调用一次
- *   drawPoints 批量绘制，把数千次绘制合并为几十次；
+ *   drawPoints 批量绘制，把上万次绘制合并为几十次；
  * - 大颗粒单独逐颗绘制两枚同心圆（外层低透明柔光 + 内层较实核心）；
  * - 粒子位置全部由 progress 解析计算，不保存逐帧状态，Compose 只需按帧重绘 Canvas。
  *
