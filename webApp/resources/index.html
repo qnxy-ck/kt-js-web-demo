@@ -1,20 +1,68 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#07c160">
     <title>kt-js-web-demo</title>
     <link type="text/css" rel="stylesheet" href="styles.css">
 </head>
-<body style="text-align: center; align-content: center">
-<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 50 50" role="presentation">
-    <circle cx="25" cy="25" r="20" stroke="#ccc" stroke-width="4" fill="none"/>
-    <circle cx="25" cy="25" r="20" stroke="#333" stroke-width="4" fill="none" stroke-linecap="round"
-            stroke-dasharray="90 125">
-        <animateTransform attributeName="transform" type="rotate" from="0 25 25" to="360 25 25" dur="1s"
-                          repeatCount="indefinite"/>
-    </circle>
-</svg>
+<body>
+<div id="app-loading" class="loading-screen" role="status" aria-live="polite" aria-label="正在加载聊天界面">
+    <div class="loading-aurora loading-aurora--one" aria-hidden="true"></div>
+    <div class="loading-aurora loading-aurora--two" aria-hidden="true"></div>
+
+    <div class="loading-shell">
+        <div class="loading-mark-wrap">
+            <div class="loading-ring" aria-hidden="true"></div>
+            <div class="loading-mark">
+                <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                    <path d="M32 9C19.3 9 9 18.5 9 30.3c0 5.8 2.3 11.1 6 15.1L12.2 54l9.5-3.2C24.7 52.2 28.2 53 32 53c12.7 0 23-9.5 23-21.3S44.7 9 32 9Z"
+                          fill="white" fill-opacity="0.96"/>
+                    <circle cx="22.5" cy="31" r="3.1" fill="#07c160"/>
+                    <circle cx="32" cy="31" r="3.1" fill="#07c160"/>
+                    <circle cx="41.5" cy="31" r="3.1" fill="#07c160"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="loading-title">Kotlin Chat</div>
+        <div class="loading-subtitle">
+            正在加载聊天界面
+            <span class="loading-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+
+        <div class="loading-progress" aria-hidden="true"><span></span></div>
+        <div class="loading-hint">首次加载会稍慢，之后会更快</div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const loading = document.getElementById('app-loading');
+        if (!loading) return;
+
+        const hide = () => {
+            if (!document.body.contains(loading)) return;
+            loading.classList.add('is-hidden');
+            window.setTimeout(() => loading.remove(), 450);
+        };
+
+        if (document.querySelector('canvas')) {
+            hide();
+            return;
+        }
+
+        const observer = new MutationObserver(() => {
+            if (!document.body.contains(loading) || document.querySelector('canvas')) {
+                observer.disconnect();
+                hide();
+            }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+    })();
+</script>
+
 {{kotlin.scripts}}
 </body>
 </html>

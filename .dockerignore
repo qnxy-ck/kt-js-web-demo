@@ -1,0 +1,18 @@
+# 默认排除全部内容，只保留 Docker 镜像需要的本地构建产物与 Dockerfile
+# 这样构建上下文很小，不会把源码、build 其他产物或本地缓存发送给 Docker
+*
+!backend/
+backend/*
+!backend/Dockerfile
+!webApp/
+webApp/*
+!webApp/Dockerfile
+!build/
+build/*
+!build/tasks/
+build/tasks/*
+!build/tasks/_backend_executableJarJvm/
+build/tasks/_backend_executableJarJvm/*
+!build/tasks/_backend_executableJarJvm/backend-jvm-executable.jar
+!build/tasks/_webApp_buildWasmJsAppWasmJsRelease/
+!build/tasks/_webApp_buildWasmJsAppWasmJsRelease/**
