@@ -14,6 +14,8 @@ import org.jetbrains.exposed.v1.core.eq
 import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * 消息数据仓库
@@ -41,13 +43,13 @@ class MessageRepository {
 
     /**
      * 统计指定用户在某会话中的未读消息数量
-     * 未读定义：发送者不是该用户，且消息时间戳大于该用户最后已读时间
+     * 未读定义：发送者不是该用户，且消息时间大于该用户最后已读时间
      *
      * @param chatId 会话ID
      * @param userId 当前用户ID
-     * @param lastReadAt 最后已读时间戳（毫秒，从未已读时传 0）
+     * @param lastReadAt 最后已读时间（UTC Instant，从未已读时传 EPOCH_INSTANT）
      */
-    suspend fun countUnread(chatId: String, userId: String, lastReadAt: Long): Int = suspendTransaction {
+    suspend fun countUnread(chatId: String, userId: String, lastReadAt: Instant): Int = suspendTransaction {
         Messages.selectAll()
             .where { Messages.chatId eq chatId }
             .map { row ->
@@ -68,7 +70,7 @@ class MessageRepository {
      */
     suspend fun create(chatId: String, senderId: String, content: String): Message = suspendTransaction {
         val id = IdGenerator.newId('M')
-        val timestamp = System.currentTimeMillis()
+        val timestamp = Clock.System.now()
 
         Messages.insert {
             it[Messages.id] = id
@@ -101,12 +103,12 @@ class MessageRepository {
  * @param chatId 所属聊天ID
  * @param senderId 发送者ID
  * @param content 消息内容
- * @param timestamp 时间戳（毫秒）
+ * @param timestamp 发送时间（UTC Instant）
  */
 data class Message(
     val id: String,
     val chatId: String,
     val senderId: String,
     val content: String,
-    val timestamp: Long
+    val timestamp: Instant
 )

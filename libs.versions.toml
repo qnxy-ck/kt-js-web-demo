@@ -1,6 +1,7 @@
 # 项目依赖版本目录（Kotlin Toolchain 使用 $libs.<alias> 引用）
 [versions]
 kotlinx-browser = "0.5.0"
+kotlinx-datetime = "0.7.1"
 logback = "1.6.2"
 kotlinx-coroutines = "1.11.0"
 ktor = "3.6.2"
@@ -12,6 +13,7 @@ slf4j = "2.0.20"
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 kotlinx-coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-browser = { module = "org.jetbrains.kotlinx:kotlinx-browser", version.ref = "kotlinx-browser" }
+kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinx-datetime" }
 
 # Ktor client engine for WasmJS
 ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }

@@ -26,6 +26,7 @@ import kotlinx.serialization.json.Json
 import org.example.demo.api.common.ApiError
 import org.example.demo.api.chat.AddMembersRequest
 import org.example.demo.api.chat.ChatDto
+import org.example.demo.api.chat.ChatType
 import org.example.demo.api.chat.GroupPreviewDto
 import org.example.demo.api.chat.UpdateGroupRequest
 import org.example.demo.api.chat.CreateChatRequest
@@ -167,12 +168,12 @@ class ApiClient(private val baseUrl: String = defaultApiBaseUrl()) {
 
     /**
      * 创建私聊或群聊
-     * @param type `private` 或 `group`
+     * @param type 聊天类型枚举
      * @param name 群名称（私聊为 null）
      * @param participantIds 参与者用户ID列表
      */
     suspend fun createChat(
-        type: String,
+        type: ChatType,
         name: String?,
         participantIds: List<String>
     ): ChatDto =

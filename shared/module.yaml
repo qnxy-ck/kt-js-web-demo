@@ -18,6 +18,8 @@ dependencies:
   - $compose.components.resources
   - $compose.preview
   - $compose.hotReload.runtimeApi
+  # 日期时间解析与本地时区显示
+  - $libs.kotlinx.datetime
   # Ktor 客户端公共依赖
   - $ktor.client.core
   - $ktor.client.contentNegotiation

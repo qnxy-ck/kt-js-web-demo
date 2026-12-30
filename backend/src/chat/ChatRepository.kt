@@ -13,7 +13,7 @@ import org.example.demo.backend.database.ChatGroupAvatars
 import org.example.demo.backend.database.ChatOwners
 import org.example.demo.backend.database.ChatReadStates
 import org.example.demo.backend.database.Messages
-import org.example.demo.backend.database.ChatType
+import org.example.demo.api.chat.ChatType
 import org.example.demo.backend.database.Chats
 import org.example.demo.backend.database.UserProfiles
 import org.example.demo.backend.database.Users
@@ -26,6 +26,8 @@ import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 import org.jetbrains.exposed.v1.r2dbc.update
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * 聊天数据仓库
@@ -69,7 +71,7 @@ class ChatRepository {
         ownerId: String? = null
     ): Chat = suspendTransaction {
         val id = IdGenerator.newId('C')
-        val now = System.currentTimeMillis()
+        val now = Clock.System.now()
 
         Chats.insert {
             it[Chats.id] = id
@@ -197,10 +199,10 @@ class ChatRepository {
     }
 
     /**
-     * 查询用户在指定会话中的最后已读时间戳
-     * @return 毫秒时间戳；从未标记已读时返回 null
+     * 查询用户在指定会话中的最后已读时间
+     * @return UTC Instant；从未标记已读时返回 null
      */
-    suspend fun findLastReadAt(chatId: String, userId: String): Long? = suspendTransaction {
+    suspend fun findLastReadAt(chatId: String, userId: String): Instant? = suspendTransaction {
         ChatReadStates.selectAll()
             .where { ChatReadStates.chatId eq chatId }
             .map { it }
@@ -209,9 +211,9 @@ class ChatRepository {
     }
 
     /**
-     * 更新（不存在则插入）用户在指定会话中的最后已读时间戳
+     * 更新（不存在则插入）用户在指定会话中的最后已读时间
      */
-    suspend fun markRead(chatId: String, userId: String, readAt: Long): Unit = suspendTransaction {
+    suspend fun markRead(chatId: String, userId: String, readAt: Instant): Unit = suspendTransaction {
         val existing = ChatReadStates.selectAll()
             .where { ChatReadStates.chatId eq chatId }
             .map { it }
@@ -268,12 +270,12 @@ class ChatRepository {
  * @param type 聊天类型
  * @param name 聊天名称（群聊名称）
  * @param participants 参与用户列表
- * @param createdAt 创建时间戳
+ * @param createdAt 创建时间（UTC Instant）
  */
 data class Chat(
     val id: String,
     val type: ChatType,
     val name: String?,
     val participants: List<User>,
-    val createdAt: Long
+    val createdAt: Instant
 )

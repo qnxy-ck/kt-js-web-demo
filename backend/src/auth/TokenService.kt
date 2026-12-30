@@ -1,6 +1,7 @@
 package org.example.demo.backend.auth
 
 import java.security.MessageDigest
+import kotlin.time.Clock
 import java.util.Base64
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -32,7 +33,7 @@ object TokenService {
      * @return 带签名的令牌字符串
      */
     fun create(userId: String): String {
-        val expireAt = System.currentTimeMillis() + TTL_MS
+        val expireAt = Clock.System.now().toEpochMilliseconds() + TTL_MS
         // payload = base64url(userId:expireAt)
         val payload = encoder.encodeToString("$userId:$expireAt".toByteArray(Charsets.UTF_8))
         return "$payload.${sign(payload)}"
@@ -62,7 +63,7 @@ object TokenService {
 
         val userId = decoded.substringBefore(':', "")
         val expireAt = decoded.substringAfter(':', "").toLongOrNull() ?: return null
-        if (userId.isBlank() || expireAt < System.currentTimeMillis()) return null
+        if (userId.isBlank() || expireAt < Clock.System.now().toEpochMilliseconds()) return null
         // 单设备登录校验：令牌必须与当前激活会话一致（其他设备重新登录后旧 token 失效）
         if (!SessionManager.isValid(userId, token)) return null
         return userId

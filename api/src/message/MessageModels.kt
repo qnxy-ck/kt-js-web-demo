@@ -1,5 +1,6 @@
 package org.example.demo.api.message
 
+import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 /**
@@ -14,7 +15,7 @@ import kotlinx.serialization.Serializable
  * @property senderId 发送者用户 ID（客户端据此判断是否为自己发送）
  * @property senderName 发送者显示名称（服务端按当前昵称填充）
  * @property content 消息文本内容
- * @property timestamp 发送时间戳（毫秒）
+ * @property timestamp 发送时间（UTC 时间点，序列化为 ISO-8601 字符串）
  */
 @Serializable
 data class MessageDto(
@@ -23,7 +24,7 @@ data class MessageDto(
     val senderId: String,
     val senderName: String,
     val content: String,
-    val timestamp: Long
+    val timestamp: Instant
 )
 
 /**

@@ -1,15 +1,19 @@
 @file:Suppress("DestructuringDeclaration")
 package org.example.demo.backend.chat
 
+import kotlin.time.Clock
+import kotlin.time.Instant
 import org.example.demo.api.chat.*
 import org.example.demo.api.message.*
 import org.example.demo.api.websocket.*
-import org.example.demo.backend.database.ChatType
 import org.example.demo.backend.message.MessageRepository
 import org.example.demo.backend.user.User
 import org.example.demo.backend.user.UserRepository
 import org.example.demo.backend.user.toDto
 import org.example.demo.backend.websocket.WebSocketHub
+
+/** UTC 1970-01-01T00:00:00Z，用于从未记录已读时间等场景的默认值 */
+private val EPOCH_INSTANT: Instant = Instant.fromEpochSeconds(0)
 
 /**
  * 聊天服务
@@ -60,12 +64,12 @@ class ChatService {
             }
 
             // 计算当前用户在该会话中的未读数：无已读记录按 0 处理，排除自己发送的消息
-            val lastReadAt = chatRepository.findLastReadAt(chat.id, userId) ?: 0L
+            val lastReadAt = chatRepository.findLastReadAt(chat.id, userId) ?: EPOCH_INSTANT
             val unreadCount = messageRepository.countUnread(chat.id, userId, lastReadAt)
 
             ChatDto(
                 id = chat.id,
-                type = chat.type.name,
+                type = chat.type,
                 name = displayName,
                 participants = members.map { it.toDto() },
                 createdAt = chat.createdAt,
@@ -98,7 +102,7 @@ class ChatService {
         // 组装完整会话 DTO（含参与者昵称/头像与群主ID：创建者默认为群主）
         val dto = ChatDto(
             id = chat.id,
-            type = ChatType.GROUP.name,
+            type = ChatType.GROUP,
             name = name,
             participants = participants.map { it.toDto() },
             createdAt = chat.createdAt,
@@ -126,7 +130,7 @@ class ChatService {
                 val otherName = members.firstOrNull { it.id != userId1 }?.displayName ?: "私聊"
                 return ChatDto(
                     id = chat.id,
-                    type = ChatType.PRIVATE.name,
+                    type = ChatType.PRIVATE,
                     name = otherName,
                     participants = members.map { it.toDto() },
                     createdAt = chat.createdAt
@@ -141,7 +145,7 @@ class ChatService {
 
         val dto = ChatDto(
             id = chat.id,
-            type = ChatType.PRIVATE.name,
+            type = ChatType.PRIVATE,
             name = otherName,
             participants = participants.map { it.toDto() },
             createdAt = chat.createdAt
@@ -412,7 +416,7 @@ class ChatService {
         val members = chatRepository.findChatMembers(chatId)
         if (members.none { it.id == userId }) return false
         // 以服务端当前时间作为已读水位线：此前到达的消息均视为已读，之后的新消息重新计为未读
-        chatRepository.markRead(chatId, userId, System.currentTimeMillis())
+        chatRepository.markRead(chatId, userId, Clock.System.now())
         return true
     }
 

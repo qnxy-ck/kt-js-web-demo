@@ -1,15 +1,23 @@
 /*
  * ProfileComponents.kt —— 资料卡共享小部件
  *
- * 包含预设头像列表 ProfileAvatarPresets 与只读信息行 ProfileInfoRow。
+ * 包含预设头像列表 ProfileAvatarPresets、只读信息行 ProfileInfoRow（支持复制唯一 ID）
+ * 与个人信息/群资料共用的头像选择网格 AvatarPickerGrid。
  */
 package org.example.demo.chat
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.launch
@@ -86,6 +95,61 @@ internal fun ProfileInfoRow(
                     }
                     .padding(horizontal = 6.dp, vertical = 3.dp)
             )
+        }
+    }
+}
+
+/**
+ * 头像选择网格：第一项为动态默认首字符头像，其余为预设 emoji，每行 6 个。
+ *
+ * @param presets 预设头像列表
+ * @param selectedAvatar 当前选中的头像值（空串表示默认首字符头像）
+ * @param defaultGlyph 默认首字符头像显示的字符
+ * @param enabled 是否允许点击
+ * @param onSelect 选中回调（默认项传空串，预设项传对应 emoji）
+ */
+@Composable
+internal fun AvatarPickerGrid(
+    presets: List<String>,
+    selectedAvatar: String,
+    defaultGlyph: String,
+    enabled: Boolean,
+    onSelect: (String) -> Unit
+) {
+    val tiles = listOf("__default__") + presets
+    tiles.chunked(6).forEach { rowItems ->
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            rowItems.forEach { item ->
+                val isDefault = item == "__default__"
+                val glyph = if (isDefault) defaultGlyph else item
+                val selected = if (isDefault) selectedAvatar.isBlank() else selectedAvatar == item
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceVariant
+                        )
+                        .border(
+                            BorderStroke(
+                                if (selected) 2.dp else 1.dp,
+                                if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            CircleShape
+                        )
+                        .clickable(enabled = enabled) {
+                            onSelect(if (isDefault) "" else glyph)
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(text = glyph, fontSize = 20.sp, color = TextPrimary)
+                }
+            }
         }
     }
 }

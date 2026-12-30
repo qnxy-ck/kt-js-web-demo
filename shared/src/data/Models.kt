@@ -1,5 +1,12 @@
 package org.example.demo.data
 
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format
+import kotlinx.datetime.format.char
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
+import org.example.demo.api.chat.ChatType
 import org.example.demo.api.user.UserDto
 
 /**
@@ -15,20 +22,23 @@ fun firstGlyph(text: String): String {
     return if (first.isHighSurrogate() && text.length >= 2) text.substring(0, 2) else text.substring(0, 1)
 }
 
+/** UTC 时间零点占位值 */
+private val EpochInstant: Instant = Instant.fromEpochMilliseconds(0L)
+
 /**
  * 用户
  * @param id 用户唯一ID
  * @param name 显示名称（昵称，默认取用户名）
  * @param avatar 头像字符（emoji 或首字母）
  * @param username 登录用户名（唯一，不可修改）
- * @param createdAt 注册时间戳（毫秒）
+ * @param createdAt 注册时间（UTC 时间点）
  */
 data class User(
     val id: String,
     val name: String,
     val avatar: String = firstGlyph(name).uppercase(),
     val username: String = name,
-    val createdAt: Long = 0L
+    val createdAt: Instant = EpochInstant
 )
 
 /** 将服务端用户 DTO 转换为界面用户模型 */
@@ -43,30 +53,26 @@ fun UserDto.toUser(): User {
     )
 }
 
+/** 本地时区日期时间展示格式：yyyy-MM-dd HH:mm（不展示秒与毫秒） */
+private val DisplayDateTimeFormat = LocalDateTime.Format {
+    year()
+    char('-')
+    monthNumber()
+    char('-')
+    day()
+    char(' ')
+    hour()
+    char(':')
+    minute()
+}
+
 /**
- * 将毫秒时间戳格式化为可读的 UTC 日期时间字符串（yyyy-MM-dd HH:mm）
- * 使用纯 Kotlin 日期换算，避免额外平台依赖，Web/Desktop 表现一致
+ * 将 UTC 时间点格式化为设备当前本地时区的可读日期时间字符串（yyyy-MM-dd HH:mm）
+ * Web 使用浏览器时区，桌面端使用操作系统默认时区
  */
-fun formatDateTime(epochMillis: Long): String {
-    val totalSeconds = epochMillis / 1000
-    val days = totalSeconds / 86_400
-    val secondsOfDay = (totalSeconds % 86_400).toInt()
-    // Howard Hinnant 的 civil_from_days 算法：将自 1970-01-01 起的天数换算为年月日
-    val z = days + 719_468
-    val era = (if (z >= 0) z else z - 146_096) / 146_097
-    val doe = z - era * 146_097
-    val yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365
-    val y = yoe + era * 400
-    val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
-    val mp = (5 * doy + 2) / 153
-    val day = doy - (153 * mp + 2) / 5 + 1
-    val month = mp + if (mp < 10) 3 else -9
-    val year = y + if (month <= 2) 1 else 0
-    val hour = secondsOfDay / 3600
-    val minute = (secondsOfDay % 3600) / 60
-    fun twoDigits(value: Int) = value.toString().padStart(2, '0')
-    return "$year-${twoDigits(month.toInt())}-${twoDigits(day.toInt())} " +
-        "${twoDigits(hour)}:${twoDigits(minute)}"
+fun formatDateTime(instant: Instant): String {
+    val local = instant.toLocalDateTime(TimeZone.currentSystemDefault())
+    return local.format(DisplayDateTimeFormat)
 }
 
 /**
@@ -85,13 +91,13 @@ fun displayUniqueId(raw: String): String {
  * @param senderId 发送者用户ID（用于判断是否为自己发送）
  * @param from 发送者显示名称
  * @param content 消息文本内容
- * @param timestamp 发送时间戳（毫秒）
+ * @param timestamp 发送时间（UTC 时间点）
  */
 data class Message(
     val id: String,
     val from: String,
     val content: String,
-    val timestamp: Long,
+    val timestamp: Instant,
     val senderId: String = "",
     /** 是否为本地乐观插入、仍在等待服务端确认的待发送消息 */
     val isPending: Boolean = false
@@ -107,7 +113,7 @@ data class Message(
  * @param messages 已加载的消息列表（仅当前选中聊天会加载完整消息）
  * @param lastMessage 最后一条消息（用于左侧列表预览）
  * @param unreadCount 未读消息数量（服务端根据已读状态计算）
- * @param createdAt 会话创建时间戳（毫秒）
+ * @param createdAt 会话创建时间（UTC 时间点）
  * @param ownerId 群主用户 ID（仅群聊有值）
  * @param avatar 群头像（emoji 或短字符；空字符串表示使用群名称首字符）
  */
@@ -117,20 +123,10 @@ data class Chat(
     val name: String,
     val participants: List<String>,
     val participantAvatars: Map<String, String> = emptyMap(),
-    val createdAt: Long = 0L,
+    val createdAt: Instant = EpochInstant,
     val ownerId: String? = null,
     val avatar: String = "",
     val messages: List<Message> = emptyList(),
     val lastMessage: Message? = null,
     val unreadCount: Int = 0
 )
-
-/**
- * 聊天类型
- * - [PRIVATE] 私聊
- * - [GROUP] 群聊
- */
-enum class ChatType {
-    PRIVATE,
-    GROUP
-}

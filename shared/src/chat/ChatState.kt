@@ -4,6 +4,7 @@ package org.example.demo.chat
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -25,7 +26,7 @@ import org.example.demo.api.websocket.WsEvent
 import org.example.demo.data.ApiClient
 import org.example.demo.data.ApiException
 import org.example.demo.data.Chat
-import org.example.demo.data.ChatType
+import org.example.demo.api.chat.ChatType
 import org.example.demo.data.Message
 import org.example.demo.data.User
 import org.example.demo.data.firstGlyph
@@ -746,8 +747,10 @@ class ChatState(
             id = pendingId,
             from = currentUser.name,
             content = text,
-            // 占位消息仅用于即时展示，时间戳取当前最后一条消息稍后一点，确认后会被服务端真实时间替换
-            timestamp = (chat.messages.lastOrNull()?.timestamp ?: 0L) + 1L,
+            // 占位消息仅用于即时展示，时间取当前最后一条消息稍后一点，确认后会被服务端真实时间替换
+            timestamp = Instant.fromEpochMilliseconds(
+                (chat.messages.lastOrNull()?.timestamp?.toEpochMilliseconds() ?: 0L) + 1L
+            ),
             senderId = currentUser.id,
             isPending = true
         )
@@ -826,7 +829,7 @@ class ChatState(
             creatingChat = true
             errorMessage = null
             try {
-                val dto = api.createChat("group", name.trim(), participantIds)
+                val dto = api.createChat(ChatType.GROUP, name.trim(), participantIds)
                 val chat = dto.toChat()
                 chats = listOf(chat) + chats
                 selectedChat = chat
@@ -849,7 +852,7 @@ class ChatState(
             creatingChat = true
             errorMessage = null
             try {
-                val dto = api.createChat("private", null, listOf(friend.id))
+                val dto = api.createChat(ChatType.PRIVATE, null, listOf(friend.id))
                 val chat = dto.toChat()
                 chats = if (chats.any { it.id == chat.id }) {
                     chats.map { if (it.id == chat.id) chat else it }
@@ -886,7 +889,6 @@ class ChatState(
      * - 聊天列表请求不包含消息，消息置为空列表
      */
     private fun ChatDto.toChat(): Chat {
-        val type = if (this.type.equals("GROUP", ignoreCase = true)) ChatType.GROUP else ChatType.PRIVATE
         val displayName = when (type) {
             ChatType.PRIVATE -> participants.firstOrNull { it.id != currentUser.id }
                 ?.let { it.displayName.ifBlank { it.username } }

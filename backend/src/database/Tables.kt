@@ -6,6 +6,7 @@
 @file:Suppress("ExposedReference")
 package org.example.demo.backend.database
 
+import org.example.demo.api.chat.ChatType
 import org.jetbrains.exposed.v1.core.*
 
 /**
@@ -13,13 +14,13 @@ import org.jetbrains.exposed.v1.core.*
  * @property id 用户唯一标识
  * @property username 用户名，唯一索引
  * @property password 密码哈希
- * @property createdAt 创建时间戳
+ * @property createdAt 创建时间（UTC Instant，数据库 DATETIME(6)）
  */
 object Users : Table("users") {
     val id = varchar("id", 36)
     val username = varchar("username", 50).uniqueIndex()
     val password = varchar("password", 255)
-    val createdAt = long("created_at")
+    val createdAt = utcInstant("created_at")
     
     override val primaryKey = PrimaryKey(id)
 }
@@ -43,13 +44,13 @@ object UserProfiles : Table("user_profiles") {
  * @property id 聊天唯一标识
  * @property type 聊天类型（private/group）
  * @property name 聊天名称（群聊名称）
- * @property createdAt 创建时间戳
+ * @property createdAt 创建时间（UTC Instant，数据库 DATETIME(6)）
  */
 object Chats : Table("chats") {
     val id = varchar("id", 36)
     val type = enumerationByName<ChatType>("type", 10)
     val name = varchar("name", 100).nullable()
-    val createdAt = long("created_at")
+    val createdAt = utcInstant("created_at")
     
     override val primaryKey = PrimaryKey(id)
 }
@@ -98,12 +99,12 @@ object ChatGroupAvatars : Table("chat_group_avatars") {
  * 用于计算未读消息数量并在刷新/重新登录后恢复未读角标。
  * @property chatId 会话ID
  * @property userId 用户ID
- * @property lastReadAt 最后已读时间戳（毫秒）
+ * @property lastReadAt 最后已读时间（UTC Instant，数据库 DATETIME(6)）
  */
 object ChatReadStates : Table("chat_read_states") {
     val chatId = varchar("chat_id", 36).references(Chats.id)
     val userId = varchar("user_id", 36).references(Users.id)
-    val lastReadAt = long("last_read_at")
+    val lastReadAt = utcInstant("last_read_at")
 
     override val primaryKey = PrimaryKey(chatId, userId)
 }
@@ -114,23 +115,14 @@ object ChatReadStates : Table("chat_read_states") {
  * @property chatId 所属聊天ID
  * @property senderId 发送者ID
  * @property content 消息内容
- * @property timestamp 时间戳（毫秒）
+ * @property timestamp 发送时间（UTC Instant，数据库 DATETIME(6)）
  */
 object Messages : Table("messages") {
     val id = varchar("id", 36)
     val chatId = varchar("chat_id", 36) references Chats.id
     val senderId = varchar("sender_id", 36) references Users.id
     val content = text("content")
-    val timestamp = long("timestamp")
+    val timestamp = utcInstant("timestamp")
     
     override val primaryKey = PrimaryKey(id)
-}
-
-/**
- * 聊天类型枚举
- * PRIVATE: 私聊，必须有一个名称
- * GROUP: 群聊，必须有名称
- */
-enum class ChatType {
-    PRIVATE, GROUP
 }

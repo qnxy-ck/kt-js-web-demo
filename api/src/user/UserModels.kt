@@ -1,5 +1,6 @@
 package org.example.demo.api.user
 
+import kotlin.time.Instant
 import kotlinx.serialization.Serializable
 
 /**
@@ -13,7 +14,7 @@ import kotlinx.serialization.Serializable
  *
  * @property id 用户唯一 ID（UUID）
  * @property username 登录用户名（唯一，不可修改）
- * @property createdAt 注册时间戳（毫秒）
+ * @property createdAt 注册时间（UTC 时间点，序列化为 ISO-8601 字符串）
  * @property displayName 昵称（显示名称），为空时客户端回退到 [username]
  * @property avatar 头像（emoji 或短字符），为空时客户端回退到昵称首字符
  */
@@ -21,7 +22,7 @@ import kotlinx.serialization.Serializable
 data class UserDto(
     val id: String,
     val username: String,
-    val createdAt: Long,
+    val createdAt: Instant,
     /** 昵称（显示名称），为空时客户端回退到 username */
     val displayName: String = "",
     /** 头像（emoji 或字符），为空时客户端回退到昵称首字符 */

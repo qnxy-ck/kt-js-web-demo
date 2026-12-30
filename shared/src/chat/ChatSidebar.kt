@@ -3,26 +3,45 @@
  *
  * 包含 SidebarTab、Avatar、SidebarTabItem、ChatItem、FriendItem、SectionHeader、TypeTag。
  */
+@file:Suppress("DestructuringDeclaration")
 package org.example.demo.chat
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -34,7 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.example.demo.data.Chat
-import org.example.demo.data.ChatType
+import org.example.demo.api.chat.ChatType
 import org.example.demo.data.firstGlyph
 import org.example.demo.data.User
 import org.example.demo.theme.WeChatGreen
@@ -327,5 +346,266 @@ internal fun TypeTag(text: String, isGroup: Boolean) {
             fontSize = 10.sp,
             fontWeight = FontWeight.Medium
         )
+    }
+}
+
+
+/**
+ * 侧边栏完整面板：个人信息头部、发起/加入群聊按钮、聊天/联系人页签和列表。
+ *
+ * 将原来嵌套在 ChatScreen 中的大段侧边栏结构拆出，ChatScreen 只保留页面级状态与双栏布局。
+ */
+@Composable
+internal fun ChatSidebarPanel(
+    user: User,
+    deviceName: String,
+    chatState: ChatState,
+    sidebarTab: SidebarTab,
+    onTabSelected: (SidebarTab) -> Unit,
+    onProfileClick: () -> Unit,
+    onLogout: () -> Unit,
+    onCreateGroupClick: () -> Unit,
+    onJoinGroupClick: () -> Unit,
+    onChatClick: (Chat) -> Unit,
+    onGroupClick: (Chat) -> Unit,
+    onContactClick: (User) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.background(SidebarBg)) {
+        SidebarProfileHeader(
+            user = user,
+            deviceName = deviceName,
+            onProfileClick = onProfileClick,
+            onLogout = onLogout
+        )
+        HorizontalDivider(color = DividerColor)
+        if (chatState.loading || chatState.creatingChat) {
+            LinearProgressIndicator(
+                modifier = Modifier.fillMaxWidth().height(2.dp),
+                color = WeChatGreen,
+                trackColor = Color.Transparent
+            )
+        }
+        SidebarActionButtons(
+            onCreateGroupClick = onCreateGroupClick,
+            onJoinGroupClick = onJoinGroupClick
+        )
+        SidebarTabs(sidebarTab = sidebarTab, onTabSelected = onTabSelected)
+        SidebarErrorBanner(message = chatState.errorMessage)
+        SidebarListPane(
+            user = user,
+            chatState = chatState,
+            sidebarTab = sidebarTab,
+            onChatClick = onChatClick,
+            onGroupClick = onGroupClick,
+            onContactClick = onContactClick,
+            modifier = Modifier.weight(1f).fillMaxWidth()
+        )
+    }
+}
+
+/** 顶部个人信息行：头像、昵称、在线设备和退出按钮 */
+@Composable
+private fun SidebarProfileHeader(
+    user: User,
+    deviceName: String,
+    onProfileClick: () -> Unit,
+    onLogout: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onProfileClick)
+        ) {
+            Avatar(text = user.avatar, size = 44.dp, background = WeChatGreen)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = user.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "在线 · $deviceName",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        TextButton(onClick = onLogout) {
+            Text("退出", color = TextSecondary)
+        }
+    }
+}
+
+/** 发起群聊 / 加入群组按钮行 */
+@Composable
+private fun SidebarActionButtons(
+    onCreateGroupClick: () -> Unit,
+    onJoinGroupClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Button(
+            onClick = onCreateGroupClick,
+            colors = ButtonDefaults.buttonColors(containerColor = WeChatGreen),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.weight(1f).height(40.dp)
+        ) {
+            Text("+ 发起群聊", color = Color.White, maxLines = 1)
+        }
+        OutlinedButton(
+            onClick = onJoinGroupClick,
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, WeChatGreen),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = WeChatGreen),
+            modifier = Modifier.weight(1f).height(40.dp)
+        ) {
+            Text("加入群组", color = WeChatGreen, maxLines = 1)
+        }
+    }
+}
+
+/** 聊天 / 联系人页签切换行 */
+@Composable
+private fun SidebarTabs(
+    sidebarTab: SidebarTab,
+    onTabSelected: (SidebarTab) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+    ) {
+        SidebarTabItem(
+            title = "聊天",
+            selected = sidebarTab == SidebarTab.CHATS,
+            modifier = Modifier.weight(1f),
+            onClick = { onTabSelected(SidebarTab.CHATS) }
+        )
+        SidebarTabItem(
+            title = "联系人",
+            selected = sidebarTab == SidebarTab.CONTACTS,
+            modifier = Modifier.weight(1f),
+            onClick = { onTabSelected(SidebarTab.CONTACTS) }
+        )
+    }
+}
+
+/** 侧边栏错误提示条 */
+@Composable
+private fun SidebarErrorBanner(message: String?) {
+    AnimatedVisibility(
+        visible = message != null,
+        enter = fadeIn(tween(200)) + expandVertically(tween(200)),
+        exit = fadeOut(tween(150)) + shrinkVertically(tween(150))
+    ) {
+        Text(
+            text = message.orEmpty(),
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        )
+    }
+}
+
+/** 聊天/联系人列表内容：按页签交叉淡入淡出 */
+@Composable
+private fun SidebarListPane(
+    user: User,
+    chatState: ChatState,
+    sidebarTab: SidebarTab,
+    onChatClick: (Chat) -> Unit,
+    onGroupClick: (Chat) -> Unit,
+    onContactClick: (User) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Crossfade(
+        targetState = sidebarTab,
+        modifier = modifier,
+        animationSpec = tween(220),
+        label = "sidebar-tab-crossfade"
+    ) { tab ->
+        LazyColumn(modifier = Modifier.fillMaxSize()) {
+            when (tab) {
+                SidebarTab.CHATS -> {
+                    if (chatState.chats.isEmpty()) {
+                        item { SidebarEmptyState(loading = chatState.loading, text = "暂无聊天") }
+                    }
+                    items(chatState.chats, key = { it.id }) { chat ->
+                        ChatItem(
+                            chat = chat,
+                            isSelected = chatState.selectedChat?.id == chat.id,
+                            currentUserUsername = user.username,
+                            onClick = { onChatClick(chat) }
+                        )
+                    }
+                }
+                SidebarTab.CONTACTS -> {
+                    val groups = chatState.chats.filter { it.type == ChatType.GROUP }
+                    if (groups.isNotEmpty()) {
+                        item(key = "header_groups") { SectionHeader("群组") }
+                        items(groups, key = { "group_${it.id}" }) { chat ->
+                            ChatItem(
+                                chat = chat,
+                                isSelected = chatState.selectedChat?.id == chat.id,
+                                currentUserUsername = user.username,
+                                onClick = { onGroupClick(chat) }
+                            )
+                        }
+                    }
+                    if (chatState.friends.isNotEmpty()) {
+                        item(key = "header_contacts") { SectionHeader("联系人") }
+                        items(chatState.friends, key = { it.id }) { friend ->
+                            val selectedFriendChat = chatState.selectedChat?.let {
+                                it.type == ChatType.PRIVATE && it.participants.contains(friend.username)
+                            } == true
+                            FriendItem(
+                                friend = friend,
+                                selected = selectedFriendChat,
+                                onClick = { onContactClick(friend) }
+                            )
+                        }
+                    }
+                    if (groups.isEmpty() && chatState.friends.isEmpty()) {
+                        item { SidebarEmptyState(loading = chatState.loading, text = "暂无联系人或群组") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 列表空态或加载态占位 */
+@Composable
+private fun SidebarEmptyState(loading: Boolean, text: String) {
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(32.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(28.dp),
+                strokeWidth = 3.dp,
+                color = WeChatGreen
+            )
+        } else {
+            Text(text, color = TextSecondary)
+        }
     }
 }

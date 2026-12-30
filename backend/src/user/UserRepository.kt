@@ -17,6 +17,8 @@ import org.jetbrains.exposed.v1.r2dbc.insert
 import org.jetbrains.exposed.v1.r2dbc.selectAll
 import org.jetbrains.exposed.v1.r2dbc.transactions.suspendTransaction
 import org.jetbrains.exposed.v1.r2dbc.update
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 /**
  * 用户数据仓库
@@ -63,7 +65,7 @@ class UserRepository {
      */
     suspend fun create(username: String, password: String): User = suspendTransaction {
         val id = IdGenerator.newId('U')
-        val now = System.currentTimeMillis()
+        val now = Clock.System.now()
 
         Users.insert {
             it[Users.id] = id
@@ -145,7 +147,7 @@ class UserRepository {
  * @param id 用户唯一标识
  * @param username 登录用户名
  * @param password 密码哈希
- * @param createdAt 创建时间戳
+ * @param createdAt 创建时间（UTC Instant）
  * @param displayName 昵称（默认为用户名）
  * @param avatar 头像字符（空字符串表示使用昵称首字符）
  */
@@ -153,7 +155,7 @@ data class User(
     val id: String,
     val username: String,
     val password: String,
-    val createdAt: Long,
+    val createdAt: Instant,
     val displayName: String = username,
     val avatar: String = ""
 )

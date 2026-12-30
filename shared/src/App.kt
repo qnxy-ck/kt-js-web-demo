@@ -249,137 +249,222 @@ fun App() {
             Box(modifier = Modifier.fillMaxSize().onSizeChanged { rootSize = it }) {
                 // 启动时会话校验尚未完成：展示居中的主题绿加载指示器，避免登录页一闪而过
                 if (!sessionChecked) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(color = WeChatGreen)
-                    }
+                    StartupLoadingScreen()
                 } else {
                     // 登录成功/会话恢复时的全屏粒子汇聚层：先绘制在底层，
                     // 随后聊天页通过透明度淡入覆盖在上方，粒子被新页面逐渐遮住，过渡更自然
-                    if (chatRevealing) {
-                        chatBurst?.let { burst ->
-                            // 聊天页卡片即整个屏幕：用根布局实测尺寸构造全屏 Rect；
-                            // 尚未测量到尺寸时传 null，由 CardParticleOverlay 使用默认卡片尺寸回退
-                            val bounds = if (rootSize.width > 0 && rootSize.height > 0) {
-                                Rect(0f, 0f, rootSize.width.toFloat(), rootSize.height.toFloat())
-                            } else {
-                                null
-                            }
-                            CardParticleOverlay(
-                                progress = { chatProgress.value },
-                                burst = burst,
-                                cardBounds = bounds,
-                                modifier = Modifier.fillMaxSize()
-                            )
-                        }
-                    }
-
+                    ChatRevealLayer(
+                        visible = chatRevealing,
+                        burst = chatBurst,
+                        rootSize = rootSize,
+                        progress = { chatProgress.value }
+                    )
                     // 会话检查完成后按阶段渲染：未登录显示登录/注册切换容器，已登录显示聊天主页
                     when (targetStage) {
-                        AppStage.Auth -> AuthScreenSwitcher(
+                        AppStage.Auth -> AuthStageContent(
                             showRegister = showRegister,
                             loading = loading,
                             serverError = authError,
-                            // 登录提交：统一走 handleAuthRequest 的防重入/错误处理逻辑
                             onLogin = { username, password ->
                                 handleAuthRequest { api.login(username, password) }
                             },
-                            // 注册提交：注册成功后同样直接登录进入聊天页
                             onRegister = { username, password ->
                                 handleAuthRequest { api.register(username, password) }
                             },
-                            // 切到注册页：先清除旧错误提示，避免登录页错误文案带到注册页
                             onNavigateToRegister = {
                                 authError = null
                                 showRegister = true
                             },
-                            // 切回登录页：同样清除旧错误提示
                             onNavigateToLogin = {
                                 authError = null
                                 showRegister = false
                             }
                         )
-                        is AppStage.Chat -> {
-                            // 用 graphicsLayer 控制整体透明度：在 layer 阶段直接读取 chatProgress，
-                            // 避免每帧触发 App 重组（否则整个 ChatScreen 也会随之重组导致粒子卡顿）
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .graphicsLayer {
-                                        alpha = if (chatRevealing) {
-                                            ((chatProgress.value - 0.84f) / 0.16f).coerceIn(0f, 1f)
-                                        } else {
-                                            1f
-                                        }
-                                    }
-                            ) {
-                                ChatScreen(
-                                    user = targetStage.user,
-                                    api = api,
-                                    // 被其他设备顶下线（会话失效）：清 token、退回登录页并弹出明确提示
-                                    onSessionInvalidated = {
-                                        api.clearToken()
-                                        currentUser = null
-                                        // 复位可能残留的粒子过渡状态与表单状态
-                                        chatRevealing = false
-                                        chatBurst = null
-                                        showRegister = false
-                                        authError = null
-                                        kickedMessage = "账号已在其他设备登录，当前设备已下线"
-                                    },
-                                    // 主动退出登录：清 token、退回登录页，且不显示下线提示
-                                    onLogout = {
-                                        api.clearToken()
-                                        currentUser = null
-                                        chatRevealing = false
-                                        chatBurst = null
-                                        authError = null
-                                        showRegister = false
-                                        kickedMessage = null
-                                    },
-                                    // 用户在聊天页修改资料后同步更新当前用户，保持 targetStage.user 为最新值
-                                    onProfileUpdated = { currentUser = it }
-                                )
-                            }
-                        }
+                        is AppStage.Chat -> ChatStageContent(
+                            // 用 graphicsLayer 控制整体透明度：在 layer 阶段直接读取粒子进度，
+                            // 避免每帧触发 App 重组导致 ChatScreen 频繁重组和粒子卡顿
+                            user = targetStage.user,
+                            api = api,
+                            chatRevealing = chatRevealing,
+                            progress = { chatProgress.value },
+                            // 被其他设备顶下线（会话失效）：清 token、退回登录页并弹出明确提示
+                            onSessionInvalidated = {
+                                api.clearToken()
+                                currentUser = null
+                                chatRevealing = false
+                                chatBurst = null
+                                showRegister = false
+                                authError = null
+                                kickedMessage = "账号已在其他设备登录，当前设备已下线"
+                            },
+                            // 主动退出登录：清 token、退回登录页，且不显示下线提示
+                            onLogout = {
+                                api.clearToken()
+                                currentUser = null
+                                chatRevealing = false
+                                chatBurst = null
+                                authError = null
+                                showRegister = false
+                                kickedMessage = null
+                            },
+                            onProfileUpdated = { currentUser = it }
+                        )
                     }
-
                     // 过渡期间拦截点击，避免误触尚未显示的聊天页面
                     if (chatRevealing) {
-                        // 全屏透明层消费所有指针事件（按下/移动/抬起），动画结束后该层自动移除
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .pointerInput(Unit) {
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            awaitPointerEvent().changes.forEach { it.consume() }
-                                        }
-                                    }
-                                }
-                        )
+                        TransitionInputBlocker()
                     }
                 }
             }
         }
 
         // 被其他设备踢下线时显示明确提示弹窗
-        // 点击遮罩/返回键或「知道了」按钮都会清空 kickedMessage 关闭弹窗
         kickedMessage?.let { message ->
-            AlertDialog(
-                onDismissRequest = { kickedMessage = null },
-                title = { Text("下线提示") },
-                text = { Text(message) },
-                confirmButton = {
-                    TextButton(onClick = { kickedMessage = null }) {
-                        Text("知道了")
-                    }
-                }
+            KickedMessageDialog(
+                message = message,
+                onDismiss = { kickedMessage = null }
             )
         }
     }
+}
+
+/**
+ * 启动时校验本地 token 期间展示的加载页：
+ * 使用主题色背景铺满全屏，居中显示主题绿圆形进度指示器。
+ */
+@Composable
+private fun StartupLoadingScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.Center
+    ) {
+        CircularProgressIndicator(color = WeChatGreen)
+    }
+}
+
+/**
+ * 登录成功 / 会话恢复进入聊天页时的全屏粒子层：
+ * 优先使用根布局实测像素尺寸构造全屏 Rect 作为 cardBounds，尚未测量到尺寸时传 null 由粒子层使用默认尺寸回退。
+ *
+ * @param visible 是否显示粒子层
+ * @param burst 预生成的本场粒子数据
+ * @param rootSize 根布局像素尺寸
+ * @param progress 汇聚进度提供函数（0~0.5 吹散 / 0.5~1 汇聚）
+ */
+@Composable
+private fun ChatRevealLayer(
+    visible: Boolean,
+    burst: BurstData?,
+    rootSize: IntSize,
+    progress: () -> Float
+) {
+    if (!visible || burst == null) return
+    val bounds = if (rootSize.width > 0 && rootSize.height > 0) {
+        Rect(0f, 0f, rootSize.width.toFloat(), rootSize.height.toFloat())
+    } else {
+        null
+    }
+    CardParticleOverlay(
+        progress = progress,
+        burst = burst,
+        cardBounds = bounds,
+        modifier = Modifier.fillMaxSize()
+    )
+}
+
+/**
+ * 登录/注册阶段内容：委托给 AuthScreenSwitcher 处理登录、注册表单与粒子切换动画。
+ */
+@Composable
+private fun AuthStageContent(
+    showRegister: Boolean,
+    loading: Boolean,
+    serverError: String?,
+    onLogin: (String, String) -> Unit,
+    onRegister: (String, String) -> Unit,
+    onNavigateToRegister: () -> Unit,
+    onNavigateToLogin: () -> Unit
+) {
+    AuthScreenSwitcher(
+        showRegister = showRegister,
+        loading = loading,
+        serverError = serverError,
+        onLogin = onLogin,
+        onRegister = onRegister,
+        onNavigateToRegister = onNavigateToRegister,
+        onNavigateToLogin = onNavigateToLogin
+    )
+}
+
+/**
+ * 已登录聊天阶段内容：使用 graphicsLayer 在绘制层读取粒子进度，
+ * 在汇聚尾段 0.84~1 让聊天页整体透明度从 0 淡入到 1；非过渡状态直接不透明显示。
+ */
+@Composable
+private fun ChatStageContent(
+    user: User,
+    api: ApiClient,
+    chatRevealing: Boolean,
+    progress: () -> Float,
+    onSessionInvalidated: () -> Unit,
+    onLogout: () -> Unit,
+    onProfileUpdated: (User) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                alpha = if (chatRevealing) {
+                    ((progress() - 0.84f) / 0.16f).coerceIn(0f, 1f)
+                } else {
+                    1f
+                }
+            }
+    ) {
+        ChatScreen(
+            user = user,
+            api = api,
+            onSessionInvalidated = onSessionInvalidated,
+            onLogout = onLogout,
+            onProfileUpdated = onProfileUpdated
+        )
+    }
+}
+
+/**
+ * 过渡期间拦截所有指针事件：全屏透明层消费按下/移动/抬起事件，
+ * 动画结束后该层自动移除以恢复聊天页交互。
+ */
+@Composable
+private fun TransitionInputBlocker() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) {
+                        awaitPointerEvent().changes.forEach { it.consume() }
+                    }
+                }
+            }
+    )
+}
+
+/**
+ * 被其他设备踢下线时的提示弹窗：点击遮罩/返回键或“知道了”按钮都会清空提示文案并关闭弹窗。
+ */
+@Composable
+private fun KickedMessageDialog(message: String, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("下线提示") },
+        text = { Text(message) },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("知道了")
+            }
+        }
+    )
 }

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -36,6 +35,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import org.example.demo.api.chat.GroupPreviewDto
 import org.example.demo.data.Chat
 import org.example.demo.data.displayUniqueId
 import org.example.demo.theme.WeChatGreen
@@ -58,148 +58,161 @@ internal fun JoinGroupDialog(
     val searchError = chatState.groupSearchError
 
     Dialog(onDismissRequest = { if (!chatState.groupJoining) onDismiss() }) {
-        Surface(
-            modifier = Modifier
-                .padding(12.dp)
-                .widthIn(max = 400.dp)
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp),
-            color = DialogBg
-        ) {
-            Column(
-                modifier = Modifier.padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = "加入群组",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "输入群组唯一 ID 搜索并加入群聊",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary,
-                    modifier = Modifier.fillMaxWidth()
-                )
+        ChatDialogCard(maxWidth = 400.dp) {
+            ChatDialogTitle("加入群组")
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "输入群组唯一 ID 搜索并加入群聊",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(12.dp))
+            GroupSearchBar(
+                query = query,
+                onQueryChange = { if (it.length <= 36) query = it },
+                searching = chatState.groupSearchLoading,
+                joining = chatState.groupJoining,
+                onSearch = { chatState.searchGroup(query) }
+            )
+            ChatDialogErrorText(searchError)
+            if (result != null) {
                 Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = query,
-                        onValueChange = { if (it.length <= 36) query = it },
-                        label = { Text("群组唯一 ID") },
-                        singleLine = true,
-                        enabled = !chatState.groupSearchLoading && !chatState.groupJoining,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.weight(1f),
-                        keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Search),
-                        keyboardActions = KeyboardActions(onSearch = { chatState.searchGroup(query) })
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Button(
-                        onClick = { chatState.searchGroup(query) },
-                        enabled = !chatState.groupSearchLoading && query.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = WeChatGreen),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.height(52.dp)
-                    ) {
-                        if (chatState.groupSearchLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = Color.White
-                            )
+                val isMember = chatState.chats.any { it.id == result.id }
+                GroupPreviewCard(result)
+                Spacer(Modifier.height(12.dp))
+                JoinGroupButton(
+                    isMember = isMember,
+                    joining = chatState.groupJoining,
+                    onClick = {
+                        if (isMember) {
+                            chatState.chats.find { it.id == result.id }?.let(onEntered)
                         } else {
-                            Text("搜索", color = Color.White)
+                            chatState.joinGroup(result.id) { chat -> onEntered(chat) }
                         }
                     }
-                }
-                if (searchError != null) {
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            TextButton(
+                onClick = onDismiss,
+                enabled = !chatState.groupJoining
+            ) {
+                Text("关闭", color = TextSecondary)
+            }
+        }
+    }
+}
+
+/** 群组 ID 输入框与搜索按钮 */
+@Composable
+private fun GroupSearchBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    searching: Boolean,
+    joining: Boolean,
+    onSearch: () -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            label = { Text("群组唯一 ID") },
+            singleLine = true,
+            enabled = !searching && !joining,
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.weight(1f),
+            keyboardOptions = KeyboardOptions.Default.copy(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch() })
+        )
+        Spacer(Modifier.width(8.dp))
+        Button(
+            onClick = onSearch,
+            enabled = !searching && query.isNotBlank(),
+            colors = ButtonDefaults.buttonColors(containerColor = WeChatGreen),
+            shape = RoundedCornerShape(8.dp),
+            modifier = Modifier.height(52.dp)
+        ) {
+            if (searching) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = Color.White
+                )
+            } else {
+                Text("搜索", color = Color.White)
+            }
+        }
+    }
+}
+
+/** 搜索到的群组预览卡片 */
+@Composable
+private fun GroupPreviewCard(result: GroupPreviewDto) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(8.dp),
+        color = CancelButtonBg
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Avatar(
+                    text = result.avatar.ifBlank { result.name },
+                    size = 48.dp,
+                    background = Color(0xFF5B8FF9)
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = searchError,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                        text = result.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
-                }
-                if (result != null) {
-                    Spacer(Modifier.height(12.dp))
-                    val isMember = chatState.chats.any { it.id == result.id }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(8.dp),
-                        color = CancelButtonBg
-                    ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Avatar(
-                                    text = result.avatar.ifBlank { result.name },
-                                    size = 48.dp,
-                                    background = Color(0xFF5B8FF9)
-                                )
-                                Spacer(Modifier.width(10.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = result.name,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = TextPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "${result.memberCount} 位成员 · 群主：${result.ownerName.ifBlank { "未知" }}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = TextSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(8.dp))
-                            ProfileInfoRow(label = "唯一 ID", value = displayUniqueId(result.id), copyable = true)
-                        }
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Button(
-                        onClick = {
-                            if (isMember) {
-                                chatState.chats.find { it.id == result.id }?.let(onEntered)
-                            } else {
-                                chatState.joinGroup(result.id) { chat -> onEntered(chat) }
-                            }
-                        },
-                        enabled = !chatState.groupJoining,
-                        colors = ButtonDefaults.buttonColors(containerColor = WeChatGreen),
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxWidth().height(44.dp)
-                    ) {
-                        if (chatState.groupJoining) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = Color.White
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text("加入中...", color = Color.White)
-                        } else {
-                            Text(if (isMember) "进入群聊" else "加入群组", color = Color.White)
-                        }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                TextButton(
-                    onClick = onDismiss,
-                    enabled = !chatState.groupJoining
-                ) {
-                    Text("关闭", color = TextSecondary)
+                    Text(
+                        text = "${result.memberCount} 位成员 · 群主：${result.ownerName.ifBlank { "未知" }}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
+            Spacer(Modifier.height(8.dp))
+            ProfileInfoRow(label = "唯一 ID", value = displayUniqueId(result.id), copyable = true)
+        }
+    }
+}
+
+/** 加入/进入群聊主按钮 */
+@Composable
+private fun JoinGroupButton(
+    isMember: Boolean,
+    joining: Boolean,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = !joining,
+        colors = ButtonDefaults.buttonColors(containerColor = WeChatGreen),
+        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.fillMaxWidth().height(44.dp)
+    ) {
+        if (joining) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp,
+                color = Color.White
+            )
+            Spacer(Modifier.width(8.dp))
+            Text("加入中...", color = Color.White)
+        } else {
+            Text(if (isMember) "进入群聊" else "加入群组", color = Color.White)
         }
     }
 }

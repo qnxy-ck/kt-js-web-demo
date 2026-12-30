@@ -37,11 +37,11 @@ fun Route.chatRoutes(chatService: ChatService) {
         post {
             val userId = call.authenticatedUserId()
                 ?: return@post call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "未登录或登录已过期"))
-            // 根据类型分发：group 创建群聊，private 创建/复用私聊
+            // 根据枚举类型分发：GROUP 创建群聊，PRIVATE 创建/复用私聊
             val (type, name, participantIds) = call.receive<CreateChatRequest>()
 
-            when (type.lowercase()) {
-                "group" -> {
+            when (type) {
+                ChatType.GROUP -> {
                     if (participantIds.isEmpty()) {
                         call.respond(HttpStatusCode.BadRequest, mapOf("error" to "群聊至少需要一个成员"))
                         return@post
@@ -50,13 +50,12 @@ fun Route.chatRoutes(chatService: ChatService) {
                     val chat = chatService.createGroup(groupName, userId, participantIds)
                     call.respond(HttpStatusCode.Created, chat)
                 }
-                "private" -> {
+                ChatType.PRIVATE -> {
                     val otherId = participantIds.firstOrNull { it != userId }
                         ?: return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "缺少私聊对象"))
                     val chat = chatService.createPrivateChat(userId, otherId)
                     call.respond(HttpStatusCode.Created, chat)
                 }
-                else -> call.respond(HttpStatusCode.BadRequest, mapOf("error" to "不支持的聊天类型"))
             }
         }
 
